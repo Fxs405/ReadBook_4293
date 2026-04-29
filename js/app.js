@@ -12,6 +12,8 @@ const App = {
     calendarYear: new Date().getFullYear(),
     calendarMonth: new Date().getMonth(),
     selectedDate: null,
+    currentSearchResults: [],
+    currentSearchReaderId: 1,
     
     init() {
         Reader.init();
@@ -3585,9 +3587,6 @@ const App = {
             });
         }
     },
-
-    currentSearchResults: [],
-    currentSearchReaderId: 1,
 
     openSearchModal() {
         const activeReaderId = ReaderManager.activeReaderId;

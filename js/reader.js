@@ -1088,7 +1088,7 @@ const ReaderManager = {
                     });
                 });
             }
-        };
+        });
         
         return {
             results: results,

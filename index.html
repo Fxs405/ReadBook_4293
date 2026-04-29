@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电子阅读器</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <header id="header">
+            <h1>📚 电子阅读器</h1>
+            <div class="header-actions">
+                <button id="btn-library" class="btn-icon">📖 我的书架</button>
+                <button id="btn-stats" class="btn-icon">📊 阅读统计</button>
+                <button id="btn-history" class="btn-icon">📋 阅读记录</button>
+                <button id="btn-thoughts" class="btn-icon">💭 想法管理</button>
+                <button id="btn-reviews" class="btn-icon">📝 点评管理</button>
+                <button id="btn-bookmarks" class="btn-icon">🔖 书签管理</button>
+                <button id="btn-settings" class="btn-icon">⚙️ 设置</button>
+            </div>
+        </header>
+
+        <div id="bookshelf-view" class="view active">
+            <div class="view-header">
+                <h2>我的书架</h2>
+                <div class="bookshelf-actions">
+                    <button id="btn-continue-reading" class="btn-primary">📖 继续上次</button>
+                    <button id="btn-add-folder" class="btn-secondary">📁 新建文件夹</button>
+                    <button id="btn-upload" class="btn-primary">📤 上传书籍</button>
+                </div>
+            </div>
+            
+            <div class="bookshelf-toolbar">
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all">全部</button>
+                    <button class="filter-btn" data-filter="reading">正在读</button>
+                    <button class="filter-btn" data-filter="unread">未读</button>
+                    <button class="filter-btn" data-filter="finished">已读完</button>
+                </div>
+                <div class="sort-controls">
+                    <span class="sort-label">排序:</span>
+                    <select id="sort-select" class="sort-select">
+                        <option value="name">按书名</option>
+                        <option value="recent">按最近打开</option>
+                        <option value="progress">按阅读进度</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="bookshelf-container">
+                <div class="folder-sidebar">
+                    <div class="folder-item folder-all active" data-folder="all">
+                        <span class="folder-icon">📚</span>
+                        <span class="folder-name">全部书籍</span>
+                    </div>
+                    <div id="folder-list" class="folder-list"></div>
+                </div>
+                
+                <div class="bookshelf-content">
+                    <div id="bookshelf-list" class="bookshelf">
+                        <div class="empty-state">
+                            <p>书架空空如也，快去上传书籍吧！</p>
+                            <button id="btn-upload-empty" class="btn-primary" onclick="App.triggerUpload()">📤 上传第一本书</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="reader-view" class="view">
+            <div id="reader-tabs" class="reader-tabs">
+                <div class="reader-tab active" data-tab="1">
+                    <span class="tab-title">阅读器 1</span>
+                </div>
+                <div class="reader-tab" data-tab="2">
+                    <span class="tab-title">阅读器 2</span>
+                </div>
+                <div class="reader-mode-toggle">
+                    <label class="mode-toggle-label">
+                        <input type="checkbox" id="dual-mode-toggle">
+                        <span class="mode-toggle-text">双栏阅读</span>
+                    </label>
+                </div>
+            </div>
+            
+            <div id="reader-container" class="reader-container">
+                <div id="reader-1" class="reader-panel active">
+                    <div class="reader-header">
+                        <button class="btn-icon select-book-btn" data-reader="1">📖 选择书籍</button>
+                        <span id="reader-title-1" class="reader-title"></span>
+                        <span id="reader-chapter-1" class="reader-chapter"></span>
+                    </div>
+                    <div class="reader-content-wrapper">
+                        <div id="reader-content-1" class="reader-content"></div>
+                    </div>
+                    <div class="reader-footer">
+                        <div class="reader-time-display">
+                            <span class="time-label">📊 本次: <span class="current-time-value" data-reader="1">00:00:00</span></span>
+                            <span class="time-label">📚 累计: <span class="total-time-value" data-reader="1">00:00:00</span></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="reader-2" class="reader-panel">
+                    <div class="reader-header">
+                        <button class="btn-icon select-book-btn" data-reader="2">📖 选择书籍</button>
+                        <span id="reader-title-2" class="reader-title"></span>
+                        <span id="reader-chapter-2" class="reader-chapter"></span>
+                    </div>
+                    <div class="reader-content-wrapper">
+                        <div id="reader-content-2" class="reader-content"></div>
+                    </div>
+                    <div class="reader-footer">
+                        <div class="reader-time-display">
+                            <span class="time-label">📊 本次: <span class="current-time-value" data-reader="2">00:00:00</span></span>
+                            <span class="time-label">📚 累计: <span class="total-time-value" data-reader="2">00:00:00</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="global-reading-controls" class="global-reading-controls">
+                <div class="reading-time-info">
+                    <span>📊 本次阅读: <span id="current-reading-time">00:00:00</span></span>
+                    <span>📚 累计阅读: <span id="total-reading-time">00:00:00</span></span>
+                </div>
+                <div class="global-control-buttons">
+                    <button id="btn-back-library" class="btn-icon">🏠 返回书架</button>
+                    <button id="btn-toggle-toolbar" class="btn-icon toolbar-toggle-btn">☰ 工具栏</button>
+                </div>
+            </div>
+            
+            <div id="sidebar-toolbar" class="sidebar-toolbar hidden">
+                <div class="sidebar-toolbar-content">
+                    <div class="sidebar-section">
+                        <h4 class="sidebar-section-title">阅读控制</h4>
+                        <div class="sidebar-progress">
+                            <input type="range" class="sidebar-progress-slider" data-reader="1" min="0" max="100" value="0">
+                            <span class="sidebar-progress-text">0%</span>
+                        </div>
+                        <div class="sidebar-control-buttons">
+                            <button class="btn-icon sidebar-btn prev-btn" data-reader="1">◀ 上一页</button>
+                            <button class="btn-icon sidebar-btn play-btn play-btn-sidebar" data-reader="1">▶️ 播放</button>
+                            <button class="btn-icon sidebar-btn next-btn" data-reader="1">下一页 ▶</button>
+                            <button class="btn-icon sidebar-btn chapters-btn" data-reader="1">📑 章节</button>
+                            <button class="btn-icon sidebar-btn tap-zones-btn" id="btn-tap-zones">👆 翻页区域</button>
+                        </div>
+                    </div>
+                    
+                    <div class="sidebar-section">
+                        <h4 class="sidebar-section-title">滚动速度</h4>
+                        <div class="sidebar-scroll-speed">
+                            <button class="btn-icon sidebar-btn speed-decrease" data-reader="1">-</button>
+                            <span class="speed-value-display" data-reader="1">30</span>
+                            <button class="btn-icon sidebar-btn speed-increase" data-reader="1">+</button>
+                            <span class="speed-unit-text">像素/秒</span>
+                        </div>
+                    </div>
+                    
+                    <div class="sidebar-section">
+                        <h4 class="sidebar-section-title">字体设置</h4>
+                        <div class="sidebar-font-controls">
+                            <label class="sidebar-label">字体大小</label>
+                            <div class="font-size-wrapper">
+                                <button class="btn-icon sidebar-btn font-decrease-btn">-</button>
+                                <span class="font-size-display" data-reader="1">16px</span>
+                                <button class="btn-icon sidebar-btn font-increase-btn">+</button>
+                            </div>
+                            <input type="range" class="font-size-slider-sidebar" data-reader="1" min="12" max="32" value="16">
+                        </div>
+                        <div class="sidebar-line-height">
+                            <label class="sidebar-label">行间距</label>
+                            <input type="range" class="line-height-slider-sidebar" data-reader="1" min="1.2" max="2.5" step="0.1" value="1.8">
+                            <span class="line-height-display" data-reader="1">1.8</span>
+                        </div>
+                    </div>
+                    
+                    <div class="sidebar-section">
+                        <h4 class="sidebar-section-title">阅读主题</h4>
+                        <div class="sidebar-theme-options">
+                            <button class="sidebar-theme-btn" data-theme="light" style="background: #fff; color: #333;">白天</button>
+                            <button class="sidebar-theme-btn" data-theme="dark" style="background: #1a1a1a; color: #ccc;">夜间</button>
+                            <button class="sidebar-theme-btn" data-theme="sepia" style="background: #f4ecd8; color: #5c4b37;">护眼</button>
+                        </div>
+                    </div>
+                    
+                    <div class="sidebar-section">
+                        <h4 class="sidebar-section-title">阅读宽度</h4>
+                        <div class="sidebar-width-controls">
+                            <label class="sidebar-label">内容宽度</label>
+                            <div class="width-value-wrapper">
+                                <button class="btn-icon sidebar-btn width-decrease-btn">-</button>
+                                <span class="width-value-display" data-reader="1">800px</span>
+                                <button class="btn-icon sidebar-btn width-increase-btn">+</button>
+                            </div>
+                            <input type="range" class="width-slider-sidebar" data-reader="1" min="400" max="1200" step="50" value="800">
+                            <div class="width-presets">
+                                <button class="width-preset-btn" data-preset="narrow">窄</button>
+                                <button class="width-preset-btn active" data-preset="medium">中</button>
+                                <button class="width-preset-btn" data-preset="wide">宽</button>
+                                <button class="width-preset-btn" data-preset="auto">自适应</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="sidebar-section">
+                        <h4 class="sidebar-section-title">阅读器选择</h4>
+                        <div class="sidebar-reader-select">
+                            <label class="sidebar-radio-label">
+                                <input type="radio" name="sidebar-reader-target" value="1" checked> 应用到阅读器 1
+                            </label>
+                            <label class="sidebar-radio-label">
+                                <input type="radio" name="sidebar-reader-target" value="2"> 应用到阅读器 2
+                            </label>
+                            <label class="sidebar-radio-label">
+                                <input type="radio" name="sidebar-reader-target" value="both"> 应用到两者
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="sidebar-section">
+                        <h4 class="sidebar-section-title">阅读统计</h4>
+                        <div class="sidebar-reading-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">本次阅读:</span>
+                                <span class="stat-value" id="sidebar-current-time">00:00:00</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">累计阅读:</span>
+                                <span class="stat-value" id="sidebar-total-time">00:00:00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="sidebar-overlay" class="sidebar-overlay hidden"></div>
+        </div>
+
+        <div id="history-view" class="view">
+            <div class="view-header">
+                <h2>阅读记录</h2>
+                <button id="btn-clear-history" class="btn-secondary">清空记录</button>
+            </div>
+            <div id="history-list" class="history-list"></div>
+        </div>
+
+        <div id="thoughts-view" class="view">
+            <div class="view-header">
+                <h2>💭 想法管理</h2>
+                <div class="thoughts-filter-controls">
+                    <select id="thoughts-filter-select" class="sort-select">
+                        <option value="all">全部书籍</option>
+                    </select>
+                    <select id="thoughts-sort-select" class="sort-select">
+                        <option value="newest">最新添加</option>
+                        <option value="oldest">最早添加</option>
+                        <option value="book">按书籍</option>
+                    </select>
+                    <button id="btn-toggle-calendar" class="btn-secondary">📅 日历</button>
+                </div>
+            </div>
+            <div id="thoughts-calendar" class="thoughts-calendar hidden">
+                <div class="calendar-header">
+                    <button id="btn-calendar-prev" class="calendar-nav-btn">&lt;</button>
+                    <span id="calendar-title" class="calendar-title"></span>
+                    <button id="btn-calendar-next" class="calendar-nav-btn">&gt;</button>
+                </div>
+                <div class="calendar-weekdays">
+                    <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+                </div>
+                <div id="calendar-days" class="calendar-days"></div>
+                <div class="calendar-footer">
+                    <button id="btn-clear-date-filter" class="btn-secondary">清除日期筛选</button>
+                </div>
+            </div>
+            <div id="date-filter-info" class="date-filter-info hidden">
+                <span>当前筛选：<strong id="selected-date-text"></strong></span>
+                <button id="btn-clear-date-filter-inline" class="btn-clear-filter">&times;</button>
+            </div>
+            <div id="thoughts-list" class="thoughts-list"></div>
+        </div>
+
+        <div id="reviews-view" class="view">
+            <div class="view-header">
+                <h2>📝 点评管理</h2>
+                <div class="reviews-filter-controls">
+                    <select id="reviews-filter-select" class="sort-select">
+                        <option value="all">全部书籍</option>
+                    </select>
+                    <select id="reviews-sort-select" class="sort-select">
+                        <option value="newest">最新添加</option>
+                        <option value="oldest">最早添加</option>
+                        <option value="rating">按评分</option>
+                    </select>
+                </div>
+            </div>
+            <div id="reviews-books-list" class="reviews-books-list"></div>
+            <div id="reviews-list" class="reviews-list hidden"></div>
+        </div>
+
+        <div id="bookmarks-view" class="view">
+            <div class="view-header">
+                <h2>🔖 书签管理</h2>
+                <div class="bookmarks-filter-controls">
+                    <select id="bookmarks-filter-select" class="sort-select">
+                        <option value="all">全部书籍</option>
+                    </select>
+                    <select id="bookmarks-sort-select" class="sort-select">
+                        <option value="newest">最新添加</option>
+                        <option value="oldest">最早添加</option>
+                        <option value="chapter">按章节</option>
+                    </select>
+                </div>
+            </div>
+            <div id="bookmarks-books-list" class="bookmarks-books-list"></div>
+            <div id="bookmarks-list" class="bookmarks-list hidden"></div>
+        </div>
+
+        <div id="stats-view" class="view">
+            <div class="view-header">
+                <h2>📊 阅读统计</h2>
+                <div class="stats-view-controls">
+                    <button class="btn-secondary stats-period-btn active" data-period="day">今日</button>
+                    <button class="btn-secondary stats-period-btn" data-period="month">本月</button>
+                    <button class="btn-secondary stats-period-btn" data-period="year">本年</button>
+                </div>
+            </div>
+            <div id="stats-content" class="stats-content">
+                <div class="stats-summary">
+                    <div class="stats-summary-item">
+                        <span class="stats-summary-label">总阅读时长</span>
+                        <span class="stats-summary-value" id="stats-total-time">00:00:00</span>
+                    </div>
+                    <div class="stats-summary-item">
+                        <span class="stats-summary-label">阅读书籍数</span>
+                        <span class="stats-summary-value" id="stats-book-count">0</span>
+                    </div>
+                </div>
+                <div id="stats-chart" class="stats-chart"></div>
+                <div id="stats-details" class="stats-details"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="annotation-toolbar" class="annotation-toolbar hidden">
+        <div class="annotation-toolbar-content">
+            <span class="annotation-label">标记:</span>
+            <button class="annotation-btn" data-type="underline" title="下划线">
+                <span class="annotation-icon underline-icon">U</span>
+            </button>
+            <button class="annotation-btn" data-type="wavy" title="波浪线">
+                <span class="annotation-icon wavy-icon">W</span>
+            </button>
+            <button class="annotation-btn" data-type="strikethrough" title="删除线">
+                <span class="annotation-icon strikethrough-icon">S</span>
+            </button>
+            <div class="annotation-divider"></div>
+            <span class="annotation-label">文字颜色:</span>
+            <button class="color-btn active" data-color="#e74c3c" style="background: #e74c3c;" title="红色"></button>
+            <button class="color-btn" data-color="#3498db" style="background: #3498db;" title="蓝色"></button>
+            <button class="color-btn" data-color="#27ae60" style="background: #27ae60;" title="绿色"></button>
+            <button class="color-btn" data-color="#f39c12" style="background: #f39c12;" title="橙色"></button>
+            <button class="color-btn" data-color="#9b59b6" style="background: #9b59b6;" title="紫色"></button>
+            <div class="annotation-divider"></div>
+            <button class="annotation-btn" data-type="thought" title="添加想法">
+                <span class="annotation-icon thought-icon">💭</span>
+            </button>
+            <button class="annotation-btn" data-type="bookmark" title="添加书签">
+                <span class="annotation-icon bookmark-icon">🔖</span>
+            </button>
+            <div class="annotation-divider"></div>
+            <button class="annotation-btn" data-type="remove" title="移除标记">
+                <span class="annotation-icon remove-icon">✕</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="chapter-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>章节列表</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div id="chapter-list" class="chapter-list"></div>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>阅读设置</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="settings-group">
+                <label>应用到</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="settings-target" value="reader1" checked> 阅读器 1</label>
+                    <label><input type="radio" name="settings-target" value="reader2"> 阅读器 2</label>
+                    <label><input type="radio" name="settings-target" value="both"> 两者</label>
+                </div>
+            </div>
+            <div class="settings-group">
+                <label>字体大小</label>
+                <div class="font-size-controls">
+                    <button id="btn-font-decrease" class="btn-icon">-</button>
+                    <span id="font-size-display">16px</span>
+                    <button id="btn-font-increase" class="btn-icon">+</button>
+                </div>
+                <input type="range" id="font-size-slider" min="12" max="32" value="16">
+            </div>
+            <div class="settings-group">
+                <label>行间距</label>
+                <input type="range" id="line-height-slider" min="1.2" max="2.5" step="0.1" value="1.8">
+            </div>
+            <div class="settings-group">
+                <label>翻页方式</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="page-mode" value="scroll" checked> 滚动</label>
+                    <label><input type="radio" name="page-mode" value="page"> 翻页</label>
+                </div>
+            </div>
+            <div class="settings-group">
+                <label>阅读主题</label>
+                <div class="theme-options">
+                    <button class="theme-btn" data-theme="light" style="background: #fff; color: #333;">白天</button>
+                    <button class="theme-btn" data-theme="dark" style="background: #1a1a1a; color: #ccc;">夜间</button>
+                    <button class="theme-btn" data-theme="sepia" style="background: #f4ecd8; color: #5c4b37;">护眼</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tap-zones-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>翻页区域设置</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="settings-group">
+                <label>启用点击翻页</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="tap-zones-enabled" value="true"> 开启</label>
+                    <label><input type="radio" name="tap-zones-enabled" value="false" checked> 关闭</label>
+                </div>
+            </div>
+            <div class="settings-group">
+                <label>翻页区域布局</label>
+                <div class="tap-zones-preview" id="tap-zones-preview">
+                    <div class="zone zone-prev" data-zone="prev">
+                        <span class="zone-label">上一页</span>
+                    </div>
+                    <div class="zone zone-center" data-zone="center">
+                        <span class="zone-label">中间</span>
+                    </div>
+                    <div class="zone zone-next" data-zone="next">
+                        <span class="zone-label">下一页</span>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-group">
+                <label>左侧区域宽度 (%)</label>
+                <input type="range" id="tap-zone-prev-width" min="10" max="40" step="5" value="25">
+                <span id="tap-zone-prev-width-value">25%</span>
+            </div>
+            <div class="settings-group">
+                <label>右侧区域宽度 (%)</label>
+                <input type="range" id="tap-zone-next-width" min="10" max="40" step="5" value="25">
+                <span id="tap-zone-next-width-value">25%</span>
+            </div>
+            <div class="settings-group">
+                <label>点击提示</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="tap-indicator" value="true"> 显示</label>
+                    <label><input type="radio" name="tap-indicator" value="false" checked> 隐藏</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-reset-tap-zones" class="btn-secondary">重置默认</button>
+                <button id="btn-save-tap-zones" class="btn-primary">保存设置</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="folder-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新建文件夹</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="settings-group">
+                <label>文件夹名称</label>
+                <input type="text" id="folder-name-input" class="folder-input" placeholder="请输入文件夹名称">
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-folder" class="btn-secondary">取消</button>
+                <button id="btn-confirm-folder" class="btn-primary">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="rename-folder-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>重命名文件夹</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="settings-group">
+                <label>文件夹名称</label>
+                <input type="text" id="rename-folder-input" class="folder-input" placeholder="请输入新的文件夹名称">
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-rename-folder" class="btn-secondary">取消</button>
+                <button id="btn-confirm-rename-folder" class="btn-primary">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="rename-book-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>重命名书籍</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="settings-group">
+                <label>新书名</label>
+                <input type="text" id="rename-book-input" class="folder-input" placeholder="请输入新书名">
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-rename" class="btn-secondary">取消</button>
+                <button id="btn-confirm-rename" class="btn-primary">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="select-book-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>选择书籍</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="book-select-list" id="book-select-list"></div>
+        </div>
+    </div>
+
+    <div id="thought-modal" class="modal">
+        <div class="modal-content modal-content-large">
+            <div class="modal-header">
+                <h3 id="thought-modal-title">添加想法</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="settings-group">
+                <label>选中的文字</label>
+                <div id="thought-selected-text" class="thought-selected-text"></div>
+            </div>
+            <div class="settings-group">
+                <label>想法内容</label>
+                <textarea id="thought-content-input" class="thought-content-input" placeholder="请输入您的想法..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-thought" class="btn-secondary">取消</button>
+                <button id="btn-confirm-thought" class="btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="thought-detail-modal" class="modal">
+        <div class="modal-content modal-content-large">
+            <div class="modal-header">
+                <h3>想法详情</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="thought-detail-content">
+                <div class="thought-detail-item">
+                    <span class="thought-detail-label">书籍：</span>
+                    <span id="thought-detail-book" class="thought-detail-value"></span>
+                </div>
+                <div class="thought-detail-item">
+                    <span class="thought-detail-label">章节：</span>
+                    <span id="thought-detail-chapter" class="thought-detail-value"></span>
+                </div>
+                <div class="thought-detail-item">
+                    <span class="thought-detail-label">添加时间：</span>
+                    <span id="thought-detail-time" class="thought-detail-value"></span>
+                </div>
+                <div class="thought-detail-item thought-detail-text">
+                    <span class="thought-detail-label">选中文字：</span>
+                    <div id="thought-detail-text" class="thought-detail-text-content"></div>
+                </div>
+                <div class="thought-detail-item thought-detail-thought">
+                    <span class="thought-detail-label">想法内容：</span>
+                    <div id="thought-detail-thought" class="thought-detail-thought-content"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-edit-thought" class="btn-secondary">编辑</button>
+                <button id="btn-delete-thought" class="btn-secondary" style="background: #e74c3c; color: white; border-color: #e74c3c;">删除</button>
+                <button id="btn-close-thought-detail" class="btn-primary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="review-modal" class="modal">
+        <div class="modal-content modal-content-large">
+            <div class="modal-header">
+                <h3 id="review-modal-title">添加点评</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="settings-group">
+                <label>评分</label>
+                <div class="rating-stars" id="review-rating">
+                    <span class="star" data-rating="1">☆</span>
+                    <span class="star" data-rating="2">☆</span>
+                    <span class="star" data-rating="3">☆</span>
+                    <span class="star" data-rating="4">☆</span>
+                    <span class="star" data-rating="5">☆</span>
+                </div>
+            </div>
+            <div class="settings-group">
+                <label>点评内容</label>
+                <textarea id="review-content-input" class="review-content-input" placeholder="请输入您的点评..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-review" class="btn-secondary">取消</button>
+                <button id="btn-confirm-review" class="btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="review-detail-modal" class="modal">
+        <div class="modal-content modal-content-large">
+            <div class="modal-header">
+                <h3>点评详情</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="review-detail-content">
+                <div class="review-detail-item">
+                    <span class="review-detail-label">书籍：</span>
+                    <span id="review-detail-book" class="review-detail-value"></span>
+                </div>
+                <div class="review-detail-item">
+                    <span class="review-detail-label">评分：</span>
+                    <span id="review-detail-rating" class="review-detail-value"></span>
+                </div>
+                <div class="review-detail-item">
+                    <span class="review-detail-label">添加时间：</span>
+                    <span id="review-detail-time" class="review-detail-value"></span>
+                </div>
+                <div class="review-detail-item review-detail-content">
+                    <span class="review-detail-label">点评内容：</span>
+                    <div id="review-detail-content" class="review-detail-content-text"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-edit-review" class="btn-secondary">编辑</button>
+                <button id="btn-delete-review" class="btn-secondary" style="background: #e74c3c; color: white; border-color: #e74c3c;">删除</button>
+                <button id="btn-close-review-detail" class="btn-primary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bookmark-modal" class="modal">
+        <div class="modal-content modal-content-large">
+            <div class="modal-header">
+                <h3 id="bookmark-modal-title">添加书签</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="settings-group">
+                <label>选中的文字</label>
+                <div id="bookmark-selected-text" class="bookmark-selected-text"></div>
+            </div>
+            <div class="settings-group">
+                <label>书签备注</label>
+                <textarea id="bookmark-note-input" class="bookmark-note-input" placeholder="请输入书签备注（可选）..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-bookmark" class="btn-secondary">取消</button>
+                <button id="btn-confirm-bookmark" class="btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bookmark-detail-modal" class="modal">
+        <div class="modal-content modal-content-large">
+            <div class="modal-header">
+                <h3>书签详情</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="bookmark-detail-content">
+                <div class="bookmark-detail-item">
+                    <span class="bookmark-detail-label">书籍：</span>
+                    <span id="bookmark-detail-book" class="bookmark-detail-value"></span>
+                </div>
+                <div class="bookmark-detail-item">
+                    <span class="bookmark-detail-label">章节：</span>
+                    <span id="bookmark-detail-chapter" class="bookmark-detail-value"></span>
+                </div>
+                <div class="bookmark-detail-item">
+                    <span class="bookmark-detail-label">添加时间：</span>
+                    <span id="bookmark-detail-time" class="bookmark-detail-value"></span>
+                </div>
+                <div class="bookmark-detail-item bookmark-detail-text">
+                    <span class="bookmark-detail-label">选中文字：</span>
+                    <div id="bookmark-detail-text" class="bookmark-detail-text-content"></div>
+                </div>
+                <div class="bookmark-detail-item bookmark-detail-note">
+                    <span class="bookmark-detail-label">备注：</span>
+                    <div id="bookmark-detail-note" class="bookmark-detail-note-content"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-edit-bookmark" class="btn-secondary">编辑</button>
+                <button id="btn-delete-bookmark" class="btn-secondary" style="background: #e74c3c; color: white; border-color: #e74c3c;">删除</button>
+                <button id="btn-jump-bookmark" class="btn-primary">跳转</button>
+                <button id="btn-close-bookmark-detail" class="btn-primary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="book-detail-modal" class="modal">
+        <div class="modal-content modal-content-large">
+            <div class="modal-header">
+                <h3 id="book-detail-title">书本详情</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="book-detail-content">
+                <div class="book-detail-section">
+                    <h4 class="book-detail-section-title">📖 基本信息</h4>
+                    <div class="book-detail-info-grid">
+                        <div class="book-detail-info-item">
+                            <span class="book-detail-info-label">书名：</span>
+                            <span id="book-detail-name" class="book-detail-info-value"></span>
+                        </div>
+                        <div class="book-detail-info-item">
+                            <span class="book-detail-info-label">作者：</span>
+                            <span id="book-detail-author" class="book-detail-info-value"></span>
+                        </div>
+                        <div class="book-detail-info-item">
+                            <span class="book-detail-info-label">文件类型：</span>
+                            <span id="book-detail-type" class="book-detail-info-value"></span>
+                        </div>
+                        <div class="book-detail-info-item">
+                            <span class="book-detail-info-label">添加时间：</span>
+                            <span id="book-detail-added" class="book-detail-info-value"></span>
+                        </div>
+                        <div class="book-detail-info-item">
+                            <span class="book-detail-info-label">最近打开：</span>
+                            <span id="book-detail-last-read" class="book-detail-info-value"></span>
+                        </div>
+                        <div class="book-detail-info-item">
+                            <span class="book-detail-info-label">阅读进度：</span>
+                            <span id="book-detail-progress" class="book-detail-info-value"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="book-detail-section">
+                    <h4 class="book-detail-section-title">📊 阅读统计</h4>
+                    <div class="book-detail-stats-grid">
+                        <div class="book-detail-stat-card">
+                            <span class="book-detail-stat-icon">⏱️</span>
+                            <span class="book-detail-stat-label">总阅读时长</span>
+                            <span id="book-detail-total-time" class="book-detail-stat-value"></span>
+                        </div>
+                        <div class="book-detail-stat-card">
+                            <span class="book-detail-stat-icon">📖</span>
+                            <span class="book-detail-stat-label">阅读次数</span>
+                            <span id="book-detail-read-count" class="book-detail-stat-value"></span>
+                        </div>
+                        <div class="book-detail-stat-card">
+                            <span class="book-detail-stat-icon">💭</span>
+                            <span class="book-detail-stat-label">想法数量</span>
+                            <span id="book-detail-thought-count" class="book-detail-stat-value"></span>
+                        </div>
+                        <div class="book-detail-stat-card">
+                            <span class="book-detail-stat-icon">🔖</span>
+                            <span class="book-detail-stat-label">书签数量</span>
+                            <span id="book-detail-bookmark-count" class="book-detail-stat-value"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="book-detail-section">
+                    <h4 class="book-detail-section-title">📋 阅读记录详情</h4>
+                    <div id="book-detail-sessions" class="book-detail-sessions">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-close-book-detail" class="btn-primary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="file-input" accept=".txt,.epub,.doc,.docx,.mobi" style="display: none;">
+
+    <script src="js/storage.js"></script>
+    <script src="js/parser.js"></script>
+    <script src="js/annotation.js"></script>
+    <script src="js/reader.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

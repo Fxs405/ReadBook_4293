@@ -90,6 +90,18 @@
                         <button class="btn-icon select-book-btn" data-reader="1">📖 选择书籍</button>
                         <span id="reader-title-1" class="reader-title"></span>
                         <span id="reader-chapter-1" class="reader-chapter"></span>
+                        <div class="reader-header-actions">
+                            <button class="btn-icon search-btn" data-reader="1" title="搜索">
+                                <span class="icon">🔍</span> 搜索
+                                <span class="search-count">0</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="chapter-progress-bar">
+                        <div class="chapter-progress-track">
+                            <div class="chapter-progress-fill" id="chapter-progress-fill-1"></div>
+                        </div>
+                        <span class="chapter-progress-text" id="chapter-progress-text-1">章节进度: 0%</span>
                     </div>
                     <div class="reader-content-wrapper">
                         <div id="reader-content-1" class="reader-content"></div>
@@ -107,6 +119,18 @@
                         <button class="btn-icon select-book-btn" data-reader="2">📖 选择书籍</button>
                         <span id="reader-title-2" class="reader-title"></span>
                         <span id="reader-chapter-2" class="reader-chapter"></span>
+                        <div class="reader-header-actions">
+                            <button class="btn-icon search-btn" data-reader="2" title="搜索">
+                                <span class="icon">🔍</span> 搜索
+                                <span class="search-count">0</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="chapter-progress-bar">
+                        <div class="chapter-progress-track">
+                            <div class="chapter-progress-fill" id="chapter-progress-fill-2"></div>
+                        </div>
+                        <span class="chapter-progress-text" id="chapter-progress-text-2">章节进度: 0%</span>
                     </div>
                     <div class="reader-content-wrapper">
                         <div id="reader-content-2" class="reader-content"></div>
@@ -259,6 +283,7 @@
                         <option value="book">按书籍</option>
                     </select>
                     <button id="btn-toggle-calendar" class="btn-secondary">📅 日历</button>
+                    <button id="btn-export-thoughts" class="btn-primary">📤 导出笔记</button>
                 </div>
             </div>
             <div id="thoughts-calendar" class="thoughts-calendar hidden">
@@ -789,6 +814,77 @@
             </div>
             <div class="modal-footer">
                 <button id="btn-close-book-detail" class="btn-primary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="search-modal" class="modal">
+        <div class="modal-content modal-content-large">
+            <div class="modal-header">
+                <h3>🔍 全书搜索</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="settings-group">
+                <div class="search-input-row">
+                    <input type="text" id="search-keyword-input" class="folder-input" placeholder="请输入关键词搜索...">
+                    <button id="btn-search" class="btn-primary">搜索</button>
+                </div>
+                <div class="search-options">
+                    <label class="sidebar-radio-label">
+                        <input type="checkbox" id="search-case-sensitive"> 区分大小写
+                    </label>
+                    <label class="sidebar-radio-label">
+                        <input type="checkbox" id="search-whole-word" checked> 全字匹配
+                    </label>
+                </div>
+            </div>
+            <div id="search-results-container" class="search-results-container">
+                <div class="search-empty">
+                    <p>请输入关键词进行搜索</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span id="search-status-text" class="search-status">未搜索</span>
+                <button id="btn-close-search" class="btn-secondary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="export-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📤 导出笔记</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="settings-group">
+                <label>选择导出范围</label>
+                <select id="export-scope-select" class="sort-select" style="width: 100%; margin-bottom: 16px;">
+                    <option value="all">所有书籍的笔记</option>
+                </select>
+            </div>
+            <div class="settings-group">
+                <label>选择导出格式</label>
+                <div class="export-format-options">
+                    <label class="export-format-option">
+                        <input type="radio" name="export-format" value="markdown" checked>
+                        <span class="format-label">Markdown</span>
+                        <span class="format-desc">(.md) - 适用于笔记应用和文档</span>
+                    </label>
+                    <label class="export-format-option">
+                        <input type="radio" name="export-format" value="json">
+                        <span class="format-label">JSON</span>
+                        <span class="format-desc">(.json) - 适用于数据备份和开发</span>
+                    </label>
+                    <label class="export-format-option">
+                        <input type="radio" name="export-format" value="text">
+                        <span class="format-label">纯文本</span>
+                        <span class="format-desc">(.txt) - 适用于通用阅读</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-export" class="btn-secondary">取消</button>
+                <button id="btn-confirm-export" class="btn-primary">导出</button>
             </div>
         </div>
     </div>

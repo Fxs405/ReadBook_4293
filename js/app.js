@@ -12,6 +12,8 @@ const App = {
     calendarYear: new Date().getFullYear(),
     calendarMonth: new Date().getMonth(),
     selectedDate: null,
+    currentSearchResults: [],
+    currentSearchReaderId: 1,
     
     init() {
         Reader.init();
@@ -859,6 +861,9 @@ const App = {
                 this.hideBookDetailModal();
             });
         }
+        
+        this.bindSearchEvents();
+        this.bindExportEvents();
     },
     
     currentDetailBookId: null,
@@ -3550,6 +3555,476 @@ const App = {
         }
 
         this.updateTapZonesPreview();
+    },
+
+    bindSearchEvents() {
+        document.querySelectorAll('.search-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.openSearchModal();
+            });
+        });
+        
+        const searchInput = document.getElementById('search-keyword-input');
+        if (searchInput) {
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    this.executeSearch();
+                }
+            });
+        }
+        
+        const searchBtn = document.getElementById('btn-search');
+        if (searchBtn) {
+            searchBtn.addEventListener('click', () => {
+                this.executeSearch();
+            });
+        }
+        
+        const closeSearchBtn = document.getElementById('btn-close-search');
+        if (closeSearchBtn) {
+            closeSearchBtn.addEventListener('click', () => {
+                this.hideAllModals();
+            });
+        }
+    },
+
+    openSearchModal() {
+        const activeReaderId = ReaderManager.activeReaderId;
+        const activeReader = ReaderManager.getReader(activeReaderId);
+        
+        if (!activeReader || !activeReader.currentBook) {
+            alert('请先打开一本书');
+            return;
+        }
+        
+        this.currentSearchReaderId = activeReaderId;
+        this.currentSearchResults = [];
+        
+        const searchInput = document.getElementById('search-keyword-input');
+        const resultsContainer = document.getElementById('search-results-container');
+        const statusText = document.getElementById('search-status-text');
+        
+        if (searchInput) {
+            searchInput.value = '';
+            searchInput.focus();
+        }
+        
+        if (resultsContainer) {
+            resultsContainer.innerHTML = '<div class="search-empty"><p>请输入关键词进行搜索</p></div>';
+        }
+        
+        if (statusText) {
+            statusText.textContent = '未搜索';
+        }
+        
+        this.showModal('search-modal');
+    },
+
+    executeSearch() {
+        const searchInput = document.getElementById('search-keyword-input');
+        const caseSensitiveCheckbox = document.getElementById('search-case-sensitive');
+        const wholeWordCheckbox = document.getElementById('search-whole-word');
+        const resultsContainer = document.getElementById('search-results-container');
+        const statusText = document.getElementById('search-status-text');
+        
+        const keyword = searchInput ? searchInput.value.trim() : '';
+        
+        if (!keyword) {
+            this.showToast('请输入搜索关键词');
+            return;
+        }
+        
+        const options = {
+            caseSensitive: caseSensitiveCheckbox ? caseSensitiveCheckbox.checked : false,
+            wholeWord: wholeWordCheckbox ? wholeWordCheckbox.checked : false
+        };
+        
+        const searchResult = ReaderManager.searchInBook(this.currentSearchReaderId, keyword, options);
+        this.currentSearchResults = searchResult.results;
+        
+        this.renderSearchResults(searchResult);
+        
+        document.querySelectorAll('.search-btn .search-count').forEach(countEl => {
+            if (searchResult.total > 0) {
+                countEl.textContent = searchResult.total;
+                countEl.classList.add('visible');
+            } else {
+                countEl.classList.remove('visible');
+            }
+        });
+    },
+
+    renderSearchResults(searchResult) {
+        const resultsContainer = document.getElementById('search-results-container');
+        const statusText = document.getElementById('search-status-text');
+        
+        if (!resultsContainer || !statusText) return;
+        
+        if (searchResult.total === 0) {
+            statusText.textContent = '未找到匹配结果';
+            resultsContainer.innerHTML = `
+                <div class="search-empty">
+                    <p>未找到包含 "${this.escapeHtml(searchResult.keyword)}" 的内容</p>
+                </div>
+            `;
+            return;
+        }
+        
+        statusText.textContent = `找到 ${searchResult.total} 个匹配`;
+        
+        let html = '';
+        searchResult.results.forEach((result, index) => {
+            const highlightedContext = this.highlightSearchText(result.context, result.matchedText);
+            html += `
+                <div class="search-result-item" onclick="App.goToSearchResult(${index})">
+                    <div class="search-result-header">
+                        <span class="search-result-chapter">📑 ${this.escapeHtml(result.chapterTitle)}</span>
+                        <span class="search-result-index">${index + 1}/${searchResult.total}</span>
+                    </div>
+                    <div class="search-result-context">${highlightedContext}</div>
+                </div>
+            `;
+        });
+        
+        resultsContainer.innerHTML = html;
+    },
+
+    highlightSearchText(text, keyword) {
+        if (!keyword) return this.escapeHtml(text);
+        
+        const escapedKeyword = this.escapeHtml(keyword);
+        const regex = new RegExp(this.escapeRegExp(escapedKeyword), 'gi');
+        
+        return this.escapeHtml(text).replace(regex, '<span class="highlight">$&</span>');
+    },
+
+    escapeRegExp(string) {
+        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    },
+
+    goToSearchResult(index) {
+        const result = this.currentSearchResults[index];
+        if (!result) return;
+        
+        this.hideAllModals();
+        
+        if (this.currentView !== 'reader') {
+            this.switchView('reader');
+        }
+        
+        ReaderManager.setActiveReader(this.currentSearchReaderId);
+        
+        setTimeout(() => {
+            ReaderManager.highlightSearchMatch(this.currentSearchReaderId, result);
+            this.showToast(`跳转到第 ${index + 1} 个匹配`);
+        }, 100);
+    },
+
+    bindExportEvents() {
+        const exportBtn = document.getElementById('btn-export-thoughts');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', () => {
+                this.openExportModal();
+            });
+        }
+        
+        const cancelExportBtn = document.getElementById('btn-cancel-export');
+        if (cancelExportBtn) {
+            cancelExportBtn.addEventListener('click', () => {
+                this.hideAllModals();
+            });
+        }
+        
+        const confirmExportBtn = document.getElementById('btn-confirm-export');
+        if (confirmExportBtn) {
+            confirmExportBtn.addEventListener('click', () => {
+                this.exportThoughts();
+            });
+        }
+        
+        document.querySelectorAll('.export-format-option input').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                document.querySelectorAll('.export-format-option').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+                e.target.closest('.export-format-option').classList.add('selected');
+            });
+        });
+    },
+
+    openExportModal() {
+        const booksWithThoughts = Storage.getBooksWithThoughts();
+        const scopeSelect = document.getElementById('export-scope-select');
+        
+        if (scopeSelect) {
+            let optionsHtml = '<option value="all">所有书籍的笔记</option>';
+            booksWithThoughts.forEach(book => {
+                optionsHtml += `<option value="${book.id}">${this.escapeHtml(book.title)} (${book.thoughtCount} 条)</option>`;
+            });
+            scopeSelect.innerHTML = optionsHtml;
+        }
+        
+        document.querySelectorAll('.export-format-option').forEach((opt, index) => {
+            opt.classList.toggle('selected', index === 0);
+            const radio = opt.querySelector('input');
+            if (radio && index === 0) {
+                radio.checked = true;
+            }
+        });
+        
+        this.showModal('export-modal');
+    },
+
+    exportThoughts() {
+        const scopeSelect = document.getElementById('export-scope-select');
+        const formatRadios = document.querySelectorAll('input[name="export-format"]');
+        
+        const bookId = scopeSelect ? scopeSelect.value : 'all';
+        
+        let format = 'markdown';
+        formatRadios.forEach(radio => {
+            if (radio.checked) {
+                format = radio.value;
+            }
+        });
+        
+        let thoughts = [];
+        let exportBookTitle = '所有书籍';
+        
+        if (bookId === 'all') {
+            thoughts = Storage.getAllThoughtsSorted('newest');
+        } else {
+            thoughts = Storage.getThoughtsByBookSorted(bookId, 'newest');
+            const book = Storage.getBook(bookId);
+            if (book) {
+                exportBookTitle = book.title;
+            }
+        }
+        
+        if (thoughts.length === 0) {
+            this.showToast('没有可导出的笔记');
+            return;
+        }
+        
+        let content = '';
+        let extension = '';
+        let mimeType = '';
+        
+        switch (format) {
+            case 'markdown':
+                content = this.exportThoughtsToMarkdown(thoughts, exportBookTitle);
+                extension = 'md';
+                mimeType = 'text/markdown';
+                break;
+            case 'json':
+                content = this.exportThoughtsToJSON(thoughts, exportBookTitle);
+                extension = 'json';
+                mimeType = 'application/json';
+                break;
+            case 'text':
+                content = this.exportThoughtsToText(thoughts, exportBookTitle);
+                extension = 'txt';
+                mimeType = 'text/plain';
+                break;
+        }
+        
+        const timestamp = new Date().toISOString().slice(0, 10);
+        const filename = `读书笔记_${this.sanitizeFilename(exportBookTitle)}_${timestamp}.${extension}`;
+        
+        this.downloadFile(content, filename, mimeType);
+        this.hideAllModals();
+        this.showToast(`已导出 ${thoughts.length} 条笔记`);
+    },
+
+    exportThoughtsToMarkdown(thoughts, bookTitle) {
+        let markdown = `# 读书笔记\n\n`;
+        markdown += `- 导出时间: ${new Date().toLocaleString()}\n`;
+        markdown += `- 书籍范围: ${bookTitle}\n`;
+        markdown += `- 笔记数量: ${thoughts.length}\n\n`;
+        markdown += `---\n\n`;
+        
+        const groupedByBook = {};
+        thoughts.forEach(thought => {
+            if (!groupedByBook[thought.bookId]) {
+                const book = Storage.getBook(thought.bookId);
+                groupedByBook[thought.bookId] = {
+                    title: book ? book.title : '未知书籍',
+                    thoughts: []
+                };
+            }
+            groupedByBook[thought.bookId].thoughts.push(thought);
+        });
+        
+        Object.keys(groupedByBook).forEach(bookId => {
+            const bookGroup = groupedByBook[bookId];
+            markdown += `## 📖 ${bookGroup.title}\n\n`;
+            
+            bookGroup.thoughts.forEach((thought, index) => {
+                const date = new Date(thought.createdAt);
+                const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+                
+                markdown += `### ${index + 1}. ${thought.chapterTitle || '未知章节'}\n\n`;
+                markdown += `> 创建时间: ${dateStr}\n\n`;
+                
+                if (thought.text) {
+                    markdown += `**📝 原文摘录:**\n\n`;
+                    markdown += `> ${this.escapeMarkdown(thought.text)}\n\n`;
+                }
+                
+                if (thought.content) {
+                    markdown += `**💭 我的想法:**\n\n`;
+                    markdown += `${this.escapeMarkdown(thought.content)}\n\n`;
+                }
+                
+                markdown += `---\n\n`;
+            });
+        });
+        
+        return markdown;
+    },
+
+    exportThoughtsToJSON(thoughts, bookTitle) {
+        const exportData = {
+            exportInfo: {
+                exportTime: new Date().toISOString(),
+                bookTitle: bookTitle,
+                thoughtCount: thoughts.length,
+                version: '1.0'
+            },
+            thoughts: thoughts.map(thought => {
+                const book = Storage.getBook(thought.bookId);
+                return {
+                    id: thought.id,
+                    bookId: thought.bookId,
+                    bookTitle: book ? book.title : '未知书籍',
+                    chapterTitle: thought.chapterTitle,
+                    chapterIndex: thought.chapterIndex,
+                    text: thought.text,
+                    content: thought.content,
+                    createdAt: thought.createdAt,
+                    createdAtFormatted: new Date(thought.createdAt).toLocaleString()
+                };
+            })
+        };
+        
+        return JSON.stringify(exportData, null, 2);
+    },
+
+    exportThoughtsToText(thoughts, bookTitle) {
+        let text = `========================================\n`;
+        text += `           读书笔记导出\n`;
+        text += `========================================\n\n`;
+        text += `导出时间: ${new Date().toLocaleString()}\n`;
+        text += `书籍范围: ${bookTitle}\n`;
+        text += `笔记数量: ${thoughts.length}\n\n`;
+        text += `========================================\n\n`;
+        
+        const groupedByBook = {};
+        thoughts.forEach(thought => {
+            if (!groupedByBook[thought.bookId]) {
+                const book = Storage.getBook(thought.bookId);
+                groupedByBook[thought.bookId] = {
+                    title: book ? book.title : '未知书籍',
+                    thoughts: []
+                };
+            }
+            groupedByBook[thought.bookId].thoughts.push(thought);
+        });
+        
+        Object.keys(groupedByBook).forEach((bookId, bookIndex) => {
+            const bookGroup = groupedByBook[bookId];
+            
+            if (bookIndex > 0) {
+                text += `----------------------------------------\n\n`;
+            }
+            
+            text += `【书籍】${bookGroup.title}\n\n`;
+            
+            bookGroup.thoughts.forEach((thought, index) => {
+                const date = new Date(thought.createdAt);
+                const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+                
+                text += `  ${index + 1}. [${thought.chapterTitle || '未知章节'}] - ${dateStr}\n`;
+                
+                if (thought.text) {
+                    text += `     📝 原文: ${this.wrapText(thought.text, 60, '     ')}\n`;
+                }
+                
+                if (thought.content) {
+                    text += `     💭 想法: ${this.wrapText(thought.content, 60, '     ')}\n`;
+                }
+                
+                text += `\n`;
+            });
+        });
+        
+        return text;
+    },
+
+    wrapText(text, maxWidth, prefix = '') {
+        if (!text) return '';
+        
+        const lines = [];
+        let currentLine = '';
+        const words = text.split('');
+        
+        for (let i = 0; i < words.length; i++) {
+            if (currentLine.length + words[i].length > maxWidth) {
+                if (currentLine.length > 0) {
+                    lines.push(currentLine);
+                }
+                currentLine = prefix + words[i];
+            } else {
+                currentLine += words[i];
+            }
+        }
+        
+        if (currentLine.length > 0) {
+            lines.push(currentLine);
+        }
+        
+        return lines.join('\n');
+    },
+
+    escapeMarkdown(text) {
+        if (!text) return '';
+        return text
+            .replace(/\\/g, '\\\\')
+            .replace(/\*/g, '\\*')
+            .replace(/_/g, '\\_')
+            .replace(/#/g, '\\#')
+            .replace(/\+/g, '\\+')
+            .replace(/-/g, '\\-')
+            .replace(/\./g, '\\.')
+            .replace(/!/g, '\\!')
+            .replace(/\(/g, '\\(')
+            .replace(/\)/g, '\\)')
+            .replace(/\[/g, '\\[')
+            .replace(/\]/g, '\\]')
+            .replace(/`/g, '\\`')
+            .replace(/~/g, '\\~')
+            .replace(/</g, '\\<')
+            .replace(/>/g, '\\>')
+            .replace(/\|/g, '\\|');
+    },
+
+    sanitizeFilename(filename) {
+        return filename.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').substring(0, 50);
+    },
+
+    downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType + ';charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        URL.revokeObjectURL(url);
     },
 
     showToast(message) {

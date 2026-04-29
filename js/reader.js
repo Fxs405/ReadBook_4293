@@ -523,7 +523,12 @@ const ReaderManager = {
         
         if (scrollHeight > 0) {
             const progress = (scrollTop / scrollHeight) * 100;
-            this.updateProgressUI(readerId, progress);
+            const reader = this.readers[readerId];
+            if (reader) {
+                const bookProgress = this.calculateBookProgress(reader, progress);
+                this.updateProgressUI(readerId, bookProgress);
+                this.updateChapterProgressUI(readerId, progress);
+            }
         }
     },
     
@@ -680,6 +685,7 @@ const ReaderManager = {
         const bookProgress = this.calculateBookProgress(reader, chapterProgress);
         
         this.updateProgressUI(readerId, bookProgress);
+        this.updateChapterProgressUI(readerId, chapterProgress);
     },
     
     updateProgressUI(readerId, progress) {
@@ -700,6 +706,30 @@ const ReaderManager = {
         }
         if (sidebarText && readerId === ReaderManager.activeReaderId) {
             sidebarText.textContent = `${progress.toFixed(1)}%`;
+        }
+    },
+    
+    updateChapterProgressUI(readerId, chapterProgress) {
+        const progressFill = document.getElementById(`chapter-progress-fill-${readerId}`);
+        const progressText = document.getElementById(`chapter-progress-text-${readerId}`);
+        
+        if (progressFill) {
+            progressFill.style.width = `${chapterProgress}%`;
+        }
+        if (progressText) {
+            progressText.textContent = `章节进度: ${chapterProgress.toFixed(1)}%`;
+        }
+    },
+    
+    resetChapterProgress(readerId) {
+        const progressFill = document.getElementById(`chapter-progress-fill-${readerId}`);
+        const progressText = document.getElementById(`chapter-progress-text-${readerId}`);
+        
+        if (progressFill) {
+            progressFill.style.width = '0%';
+        }
+        if (progressText) {
+            progressText.textContent = '章节进度: 0%';
         }
     },
     
@@ -977,6 +1007,180 @@ const ReaderManager = {
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    },
+    
+    searchInBook(readerId, keyword, options = {}) {
+        const reader = this.readers[readerId];
+        if (!reader || !reader.currentBook || !reader.currentBook.chapters) {
+            return { results: [], total: 0 };
+        }
+        
+        const book = reader.currentBook;
+        const results = [];
+        let totalMatches = 0;
+        
+        const caseSensitive = options.caseSensitive || false;
+        const wholeWord = options.wholeWord || false;
+        
+        let searchKeyword = keyword;
+        if (!caseSensitive) {
+            searchKeyword = searchKeyword.toLowerCase();
+        }
+        
+        const escapeRegExp = (str) => {
+            return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        };
+        
+        book.chapters.forEach((chapter, chapterIndex) => {
+            if (!chapter.content) return;
+            
+            let content = chapter.content;
+            let searchContent = content;
+            
+            if (!caseSensitive) {
+                searchContent = content.toLowerCase();
+            }
+            
+            const matches = [];
+            const flags = caseSensitive ? 'g' : 'gi';
+            
+            let regexPattern;
+            if (wholeWord) {
+                regexPattern = new RegExp(`\\b${escapeRegExp(keyword)}\\b`, flags);
+            } else {
+                regexPattern = new RegExp(escapeRegExp(keyword), flags);
+            }
+            
+            let match;
+            while ((match = regexPattern.exec(searchContent)) !== null) {
+                matches.push({
+                    index: match.index,
+                    length: match[0].length,
+                    matchedText: match[0]
+                });
+                totalMatches++;
+            }
+            
+            if (matches.length > 0) {
+                const contextLength = 50;
+                
+                matches.forEach((match) => {
+                    const startContext = Math.max(0, match.index - contextLength);
+                    const endContext = Math.min(content.length, match.index + match.length + contextLength);
+                    
+                    let context = '';
+                    if (startContext > 0) {
+                        context += '...';
+                    }
+                    context += content.substring(startContext, endContext);
+                    if (endContext < content.length) {
+                        context += '...';
+                    }
+                    
+                    results.push({
+                        chapterIndex: chapterIndex,
+                        chapterTitle: chapter.title,
+                        matchIndex: match.index,
+                        matchedText: match.matchedText,
+                        context: context,
+                        startContext: startContext,
+                        length: match.length
+                    });
+                });
+            }
+        });
+        
+        return {
+            results: results,
+            total: totalMatches,
+            keyword: keyword,
+            bookId: book.id,
+            bookTitle: book.title
+        };
+    },
+    
+    highlightSearchMatch(readerId, result) {
+        const reader = this.readers[readerId];
+        if (!reader || !result) return;
+        
+        const self = this;
+        
+        this.loadChapter(readerId, result.chapterIndex).then(() => {
+            setTimeout(() => {
+                const content = document.getElementById(`reader-content-${readerId}`);
+                if (!content) return;
+                
+                const textNodes = self.getAllTextNodes(content);
+                let found = false;
+                
+                for (const node of textNodes) {
+                    node.normalize();
+                    const text = node.textContent;
+                    const index = text.indexOf(result.matchedText);
+                    
+                    if (index !== -1) {
+                        try {
+                            const range = document.createRange();
+                            range.setStart(node, index);
+                            range.setEnd(node, index + result.matchedText.length);
+                            
+                            const rect = range.getBoundingClientRect();
+                            const containerRect = content.getBoundingClientRect();
+                            
+                            content.scrollTop = rect.top - containerRect.top + content.scrollTop - 100;
+                            
+                            const selection = window.getSelection();
+                            selection.removeAllRanges();
+                            selection.addRange(range);
+                            
+                            found = true;
+                        } catch (e) {
+                            console.warn('Range selection error:', e);
+                        }
+                        break;
+                    }
+                }
+                
+                if (!found) {
+                    self.highlightSearchMatchByScroll(readerId, result);
+                }
+            }, 200);
+        });
+    },
+    
+    highlightSearchMatchByScroll(readerId, result) {
+        const content = document.getElementById(`reader-content-${readerId}`);
+        if (!content) return;
+        
+        const chapter = ReaderManager.readers[readerId].currentBook.chapters[result.chapterIndex];
+        if (!chapter || !chapter.content) return;
+        
+        const totalLength = chapter.content.length;
+        const scrollPercentage = (result.matchIndex / totalLength);
+        
+        const scrollHeight = content.scrollHeight - content.clientHeight;
+        if (scrollHeight > 0) {
+            content.scrollTop = scrollPercentage * scrollHeight;
+        }
+    },
+    
+    getAllTextNodes(element) {
+        const nodes = [];
+        const walker = document.createTreeWalker(
+            element,
+            NodeFilter.SHOW_TEXT,
+            null,
+            false
+        );
+        
+        let node;
+        while (node = walker.nextNode()) {
+            if (node.textContent.trim().length > 0) {
+                nodes.push(node);
+            }
+        }
+        
+        return nodes;
     },
     
     closeBook(readerId) {

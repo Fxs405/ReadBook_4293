@@ -3564,7 +3564,7 @@ const App = {
             });
         });
         
-        const searchInput = document.getElementById('search-input');
+        const searchInput = document.getElementById('search-keyword-input');
         if (searchInput) {
             searchInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
@@ -3573,7 +3573,7 @@ const App = {
             });
         }
         
-        const searchBtn = document.getElementById('search-btn');
+        const searchBtn = document.getElementById('btn-search');
         if (searchBtn) {
             searchBtn.addEventListener('click', () => {
                 this.executeSearch();
@@ -3600,8 +3600,8 @@ const App = {
         this.currentSearchReaderId = activeReaderId;
         this.currentSearchResults = [];
         
-        const searchInput = document.getElementById('search-input');
-        const resultsContainer = document.getElementById('search-results');
+        const searchInput = document.getElementById('search-keyword-input');
+        const resultsContainer = document.getElementById('search-results-container');
         const statusText = document.getElementById('search-status-text');
         
         if (searchInput) {
@@ -3610,7 +3610,7 @@ const App = {
         }
         
         if (resultsContainer) {
-            resultsContainer.innerHTML = '';
+            resultsContainer.innerHTML = '<div class="search-empty"><p>请输入关键词进行搜索</p></div>';
         }
         
         if (statusText) {
@@ -3621,10 +3621,10 @@ const App = {
     },
 
     executeSearch() {
-        const searchInput = document.getElementById('search-input');
+        const searchInput = document.getElementById('search-keyword-input');
         const caseSensitiveCheckbox = document.getElementById('search-case-sensitive');
         const wholeWordCheckbox = document.getElementById('search-whole-word');
-        const resultsContainer = document.getElementById('search-results');
+        const resultsContainer = document.getElementById('search-results-container');
         const statusText = document.getElementById('search-status-text');
         
         const keyword = searchInput ? searchInput.value.trim() : '';
@@ -3655,7 +3655,7 @@ const App = {
     },
 
     renderSearchResults(searchResult) {
-        const resultsContainer = document.getElementById('search-results');
+        const resultsContainer = document.getElementById('search-results-container');
         const statusText = document.getElementById('search-status-text');
         
         if (!resultsContainer || !statusText) return;
@@ -3663,9 +3663,8 @@ const App = {
         if (searchResult.total === 0) {
             statusText.textContent = '未找到匹配结果';
             resultsContainer.innerHTML = `
-                <div class="search-status">
-                    <span class="search-status icon">🔍</span>
-                    <span>未找到包含 "${this.escapeHtml(searchResult.keyword)}" 的内容</span>
+                <div class="search-empty">
+                    <p>未找到包含 "${this.escapeHtml(searchResult.keyword)}" 的内容</p>
                 </div>
             `;
             return;
